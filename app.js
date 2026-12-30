@@ -67,7 +67,12 @@ $('seek').oninput=e=>{drag=true;fill(e.target);$('time').textContent=fmt(e.targe
 $('seek').onchange=e=>{drag=false;if(au.duration)au.currentTime=e.target.value/1000*au.duration};
 $('play').onclick=toggle;$('next').onclick=()=>step(1);$('prev').onclick=()=>au.currentTime>3?au.currentTime=0:step(-1);
 $('shuf').onclick=()=>{save('shuf',shuf=!shuf);modes()};$('rep').onclick=()=>{save('rep',rep=(rep+1)%3);modes()};
-if('mediaSession'in navigator)for(const[a,f]of Object.entries({play:start,pause:()=>au.pause(),nexttrack:()=>step(1),previoustrack:()=>step(-1),seekto:d=>au.currentTime=d.seekTime}))try{navigator.mediaSession.setActionHandler(a,f)}catch{}
+// iPhone показывает ⏮ ⏭ вместо ±10 с, только если назначать кнопки после старта звука
+function lockButtons(){
+  if(!('mediaSession'in navigator))return;
+  for(const[a,f]of Object.entries({play:start,pause:()=>au.pause(),seekbackward:null,seekforward:null,previoustrack:()=>step(-1),nexttrack:()=>step(1),seekto:d=>au.currentTime=d.seekTime}))try{navigator.mediaSession.setActionHandler(a,f)}catch{}
+}
+au.addEventListener('playing',lockButtons);
 
 async function add(e){
   const files=[...e.target.files];e.target.value='';close();
@@ -196,12 +201,6 @@ $('app').onscroll=()=>{$('app').scrollTop=$('app').scrollLeft=0};
 function close(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'))}
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
 
-// всегда вертикально: iPhone не даёт заблокировать поворот, поэтому разворачиваем экран обратно
-function orient(){
-  const s=$('app').style,a=window.orientation??screen.orientation?.angle??0,land=innerWidth>innerHeight&&matchMedia('(pointer:coarse)').matches;
-  s.cssText=land?`left:50%;top:50%;right:auto;bottom:auto;width:${innerHeight}px;height:${innerWidth}px;transform:translate(-50%,-50%) rotate(${a==90?-90:90}deg)`:'';
-}
-addEventListener('resize',orient);addEventListener('orientationchange',()=>setTimeout(orient,200));orient();
 try{navigator.audioSession.type='playback'}catch{}
 
 modes();sleeve($('cover'));
